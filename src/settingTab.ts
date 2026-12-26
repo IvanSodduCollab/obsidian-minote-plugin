@@ -34,6 +34,7 @@ export class MinoteSettingTab extends PluginSettingTab {
 			}
 		}
 
+		this.cloudHost();
 		this.notebookFolder();
 		this.syncOptions();
 		this.advancedSettings(advancedOpen);
@@ -89,6 +90,28 @@ export class MinoteSettingTab extends PluginSettingTab {
 						const logoutModel = new MinoteLogoutModel(this);
 						await logoutModel.doLogout();
 						this.display();
+					});
+			});
+	}
+
+	private cloudHost(): void {
+		new Setting(this.containerEl)
+			.setName('Dominio Xiaomi Cloud')
+			.setDesc('Server regionale del tuo account Xiaomi Cloud (rilevato automaticamente al login; per molti account europei è us.i.mi.com).')
+			.addDropdown((dropdown) => {
+				const hosts = ['i.mi.com', 'us.i.mi.com', 'eu.i.mi.com', 'in.i.mi.com'];
+				const currentHost = get(settingsStore).host;
+				if (currentHost && hosts.indexOf(currentHost) === -1) {
+					dropdown.addOption(currentHost, currentHost);
+				}
+				hosts.forEach((val) => {
+					dropdown.addOption(val, val);
+				});
+
+				return dropdown
+					.setValue(currentHost)
+					.onChange((value) => {
+						settingsStore.actions.setHost(value);
 					});
 			});
 	}
@@ -166,20 +189,36 @@ export class MinoteSettingTab extends PluginSettingTab {
 			text: 'Impostazioni avanzate'
 		});
 
+		let manualCookieValue = '';
 		new Setting(advancedSettings)
-			.setName('Dominio Xiaomi Cloud')
-			.addDropdown((dropdown) => {
-				const hosts = ['i.mi.com', 'eu.i.mi.com', 'us.i.mi.com', 'in.i.mi.com'];
-				hosts.forEach((val) => {
-					dropdown.addOption(val, val);
-				});
-
-				return dropdown
-					.setValue(get(settingsStore).host)
+			.setName('Inserimento manuale cookie (fallback 2FA)')
+			.setDesc("In caso di problemi con il popup 2FA, incolla l'header Cookie completo copiato dal browser (deve contenere serviceToken=).")
+			.addText((text) => {
+				text.inputEl.type = 'password';
+				text.setPlaceholder('Incolla header Cookie completo (con serviceToken=...)')
 					.onChange((value) => {
-						settingsStore.actions.setHost(value);
+						manualCookieValue = value;
 					});
-			});
+				return text;
+			})
+			.addButton((button) =>
+				button
+					.setButtonText('Salva cookie')
+					.setCta()
+					.onClick(() => {
+						const cleaned = manualCookieValue.replace(/[\r\n]+/g, ' ').trim();
+						if (!cleaned || cleaned.indexOf('serviceToken=') === -1) {
+							new Notice('Cookie non valido: manca il parametro serviceToken=.');
+							return;
+						}
+						settingsStore.actions.setCookie(cleaned);
+						if (!get(settingsStore).user) {
+							settingsStore.actions.setUser('Utente Xiaomi');
+						}
+						new Notice('Cookie salvato. Ora puoi avviare la sincronizzazione.');
+						this.display(true);
+					})
+			);
 
 		new Setting(advancedSettings)
 			.setName('Strumenti di debug')

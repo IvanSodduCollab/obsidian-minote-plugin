@@ -23,33 +23,51 @@ export default class MinoteApi {
 		};
 	}
 
+	private parseJsonResponse(resp: { status: number; text: string; json: any }, endpoint: string) {
+		const host = get(settingsStore).host;
+		if (resp.status >= 400) {
+			throw new Error(`HTTP ${resp.status} su ${host} (${endpoint})`);
+		}
+		try {
+			return resp.json;
+		} catch {
+			throw new Error(`Risposta non JSON da ${host} (cookie scaduto o dominio errato)`);
+		}
+	}
+
 	async fetchPage(syncTag = '') {
 		const req: RequestUrlParam = {
 			url: this.getBaseUrl() + `/note/full/page?ts=${Date.now()}&syncTag=${syncTag}&limit=200`,
 			method: 'GET',
-			headers: this.getHeaders()
+			headers: this.getHeaders(),
+			throw: false
 		};
 		const resp = await requestUrl(req);
-		return resp.json;
+		return this.parseJsonResponse(resp, '/note/full/page');
 	}
 
 	async fetchNoteDetails(noteId: string) {
 		const req: RequestUrlParam = {
 			url: this.getBaseUrl() + `/note/note/${noteId}/?ts=${Date.now()}`,
 			method: 'GET',
-			headers: this.getHeaders()
+			headers: this.getHeaders(),
+			throw: false
 		};
 		const resp = await requestUrl(req);
-		return resp.json;
+		return this.parseJsonResponse(resp, `/note/note/${noteId}`);
 	}
 
 	async fetchImage(fileId: string) {
 		const req: RequestUrlParam = {
 			url: this.getBaseUrl() + `/file/full?type=note_img&fileid=${fileId}`,
 			method: 'GET',
-			headers: this.getHeaders()
+			headers: this.getHeaders(),
+			throw: false
 		};
 		const resp = await requestUrl(req);
+		if (resp.status >= 400) {
+			throw new Error(`HTTP ${resp.status} su ${get(settingsStore).host} (download immagine ${fileId})`);
+		}
 		return resp.arrayBuffer;
 	}
 }
