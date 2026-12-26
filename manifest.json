@@ -1,10 +1,10 @@
 {
-	"id": "minote-sync",
-	"name": "Minote Sync",
-	"version": "0.1.9",
+	"id": "minote-sync-it",
+	"name": "Minote Sync IT",
+	"version": "0.2.0",
 	"minAppVersion": "0.15.0",
-	"description": "Sync Minote(小米笔记) into your vault.",
-	"author": "Emac Shen",
-	"authorUrl": "https://emacoo.cn",
+	"description": "Sincronizza Xiaomi Notes (MiNote) nel tuo Vault Obsidian: interfaccia italiana, filtro cestino cifrato (ARESEx) e sincronizzazione delle eliminazioni.",
+	"author": "Emac Shen (fork IT by Ivan Soddu)",
+	"authorUrl": "https://github.com/emac/obsidian-minote-plugin",
 	"isDesktopOnly": true
 }

@@ -30,7 +30,7 @@ export default class MinoteLoginModel {
 		});
 
 		this.modal.once('ready-to-show', () => {
-			this.modal.setTitle('登录小米云服务~');
+			this.modal.setTitle('Accedi a Xiaomi Cloud');
 			this.modal.show();
 		});
 
@@ -99,7 +99,7 @@ export default class MinoteLoginModel {
 			});
 			webContents.debugger.sendCommand('Network.enable');
 		} catch (err) {
-			console.error('[minote plugin] debugger attach failed: ', err);
+			console.error('[minote-sync-it] debugger attach failed: ', err);
 		}
 	}
 

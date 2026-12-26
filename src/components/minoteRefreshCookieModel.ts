@@ -30,7 +30,7 @@ export default class MinoteRefreshCookieModel {
 		});
 
 		this.modal.once('ready-to-show', () => {
-			this.modal.setTitle('刷新小米云服务Cookie，点击【使用小米账号登录】');
+			this.modal.setTitle('Aggiorna cookie Xiaomi Cloud — accedi con il tuo account Xiaomi');
 			this.modal.show();
 		});
 

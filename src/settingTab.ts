@@ -3,12 +3,11 @@
  * @author Emac
  * @date 2025-01-05
  */
-import { PluginSettingTab, Setting, Notice, Platform } from 'obsidian';
+import { PluginSettingTab, Setting, Notice, Platform, TFolder } from 'obsidian';
 import type { App } from 'obsidian';
 import { get } from 'svelte/store';
-import pickBy from 'lodash.pickby';
 
-import MinotePlugin from 'main';
+import type MinotePlugin from 'main';
 import { settingsStore } from './settings';
 import MinoteLoginModel from './components/minoteLoginModel';
 import MinoteLogoutModel from './components/minoteLogoutModel';
@@ -36,21 +35,21 @@ export class MinoteSettingTab extends PluginSettingTab {
 		}
 
 		this.notebookFolder();
+		this.syncOptions();
 		this.advancedSettings(advancedOpen);
 	}
 
 	private showLogin(): void {
-		document.createRange().createContextualFragment;
 		const desc = document.createRange().createContextualFragment(
-			`点击登录按钮，在弹出页面【扫码登录】`
+			'Clicca su "Accedi" ed effettua l\'accesso nella finestra popup (QR code o account Xiaomi).'
 		);
 
 		new Setting(this.containerEl)
-			.setName('登录小米云服务')
+			.setName('Accedi a Xiaomi Cloud')
 			.setDesc(desc)
 			.addButton((button) => {
 				return button
-					.setButtonText('登录')
+					.setButtonText('Accedi')
 					.setCta()
 					.onClick(async () => {
 						button.setDisabled(true);
@@ -62,18 +61,17 @@ export class MinoteSettingTab extends PluginSettingTab {
 	}
 
 	private showLogout(): void {
-		document.createRange().createContextualFragment;
 		const desc = document.createRange().createContextualFragment(
-			`1. 刷新Cookie：点击【刷新Cookie】按钮，在弹出页面点击【使用小米账号登录】<br>
-             2. 注销：点击【注销】按钮，在弹出页面右上角点击头像，下拉菜单选择【退出】`
+			`1. Aggiorna cookie: clicca su "Aggiorna cookie" e accedi con il tuo account Xiaomi.<br>
+			 2. Disconnetti: clicca su "Disconnetti", apri l'avatar in alto a destra e scegli "Esci".`
 		);
 
 		new Setting(this.containerEl)
-			.setName(`小米云服务已登录，用户名：  ${get(settingsStore).user}`)
+			.setName(`Xiaomi Cloud connesso — Utente: ${get(settingsStore).user}`)
 			.setDesc(desc)
 			.addButton((button) => {
 				return button
-					.setButtonText('刷新Cookie')
+					.setButtonText('Aggiorna cookie')
 					.setCta()
 					.onClick(async () => {
 						button.setDisabled(true);
@@ -84,7 +82,7 @@ export class MinoteSettingTab extends PluginSettingTab {
 			})
 			.addButton((button) => {
 				return button
-					.setButtonText('注销')
+					.setButtonText('Disconnetti')
 					.setCta()
 					.onClick(async () => {
 						button.setDisabled(true);
@@ -92,40 +90,84 @@ export class MinoteSettingTab extends PluginSettingTab {
 						await logoutModel.doLogout();
 						this.display();
 					});
-			})
+			});
 	}
 
 	private notebookFolder(): void {
 		new Setting(this.containerEl)
-			.setName('笔记保存位置')
-			.setDesc('请选择Obsidian Vault中小米笔记存放的位置')
+			.setName('Cartella di destinazione nel Vault')
+			.setDesc('Seleziona la cartella del Vault in cui salvare le note sincronizzate da Xiaomi Notes.')
 			.addDropdown((dropdown) => {
-				const files = (this.app.vault.adapter as any).files;
-				const folders = pickBy(files, (val: any) => {
-					return val.type === 'folder';
-				});
-				Object.keys(folders).forEach((val) => {
-					dropdown.addOption(val, val);
+				const folderPaths = this.app.vault
+					.getAllLoadedFiles()
+					.filter((file): file is TFolder => file instanceof TFolder)
+					.map((folder) => folder.path)
+					.filter((folderPath) => folderPath && folderPath !== '/')
+					.sort((a, b) => a.localeCompare(b));
+
+				const currentValue = get(settingsStore).noteLocation;
+				if (currentValue && folderPaths.indexOf(currentValue) === -1) {
+					dropdown.addOption(currentValue, currentValue);
+				}
+
+				folderPaths.forEach((folderPath) => {
+					dropdown.addOption(folderPath, folderPath);
 				});
 
 				return dropdown
-					.setValue(get(settingsStore).noteLocation)
-					.onChange(async (value) => {
+					.setValue(currentValue)
+					.onChange((value) => {
 						settingsStore.actions.setNoteLocationFolder(value);
 					});
 			});
 	}
 
+	private syncOptions(): void {
+		new Setting(this.containerEl)
+			.setName('Elimina dal Vault le note rimosse da MiNote')
+			.setDesc("Se attivo, le note cancellate dall'app Xiaomi Notes vengono eliminate anche dalla cartella di destinazione durante la sincronizzazione.")
+			.addToggle((toggle) =>
+				toggle
+					.setValue(get(settingsStore).deleteRemovedNotes)
+					.onChange((value) => {
+						settingsStore.actions.setDeleteRemovedNotes(value);
+					})
+			);
+
+		new Setting(this.containerEl)
+			.setName('Ignora note nel cestino o cifrate (ARESEx...)')
+			.setDesc('Salta e rimuove le note con contenuto cifrato ARESEx... (note eliminate o spostate nel cestino su Xiaomi Notes).')
+			.addToggle((toggle) =>
+				toggle
+					.setValue(get(settingsStore).skipEncryptedTrash)
+					.onChange((value) => {
+						settingsStore.actions.setSkipEncryptedTrash(value);
+					})
+			);
+
+		new Setting(this.containerEl)
+			.setName('Cartella predefinita (note senza categoria)')
+			.setDesc('Nome della sottocartella usata per le note non assegnate (sostituisce il nome originale "未分类").')
+			.addText((text) =>
+				text
+					.setPlaceholder('Senza categoria')
+					.setValue(get(settingsStore).defaultFolderName)
+					.onChange((value) => {
+						settingsStore.actions.setDefaultFolderName(value);
+					})
+			);
+	}
+
 	private advancedSettings(open: boolean): void {
-		this.containerEl.createEl("hr");
-		const advancedSettings = this.containerEl.createEl("details");
+		this.containerEl.createEl('hr');
+		const advancedSettings = this.containerEl.createEl('details');
 		advancedSettings.open = open;
-		advancedSettings.createEl("summary", {
-		  text: ("高级设置")
+		advancedSettings.createEl('summary', {
+			text: 'Impostazioni avanzate'
 		});
 
 		new Setting(advancedSettings)
-			.setName('小米云服务域名')
+			.setName('Dominio Xiaomi Cloud')
 			.addDropdown((dropdown) => {
 				const hosts = ['i.mi.com', 'eu.i.mi.com', 'us.i.mi.com', 'in.i.mi.com'];
 				hosts.forEach((val) => {
@@ -134,44 +176,49 @@ export class MinoteSettingTab extends PluginSettingTab {
 
 				return dropdown
 					.setValue(get(settingsStore).host)
-					.onChange(async (value) => {
+					.onChange((value) => {
 						settingsStore.actions.setHost(value);
 					});
 			});
 
 		new Setting(advancedSettings)
-			.setName('本地调试')
+			.setName('Strumenti di debug')
 			.addButton((button) => {
 				return button
-					.setButtonText('拷贝Settings')
+					.setButtonText('Copia impostazioni (debug)')
 					.setCta()
 					.onClick(async () => {
-						navigator.clipboard.writeText(JSON.stringify(get(settingsStore))).then(
+						const current = get(settingsStore);
+						const redacted = {
+							...current,
+							cookie: current.cookie ? '[REDACTED]' : '',
+						};
+						navigator.clipboard.writeText(JSON.stringify(redacted, null, 2)).then(
 							function () {
-								new Notice('拷贝Settings到剪切板成功！');
+								new Notice('Impostazioni copiate negli appunti (cookie oscurato per sicurezza).');
 							},
 							function (error) {
-								new Notice('拷贝Settings到剪切板失败！');
-								console.error('[minote plugin] failed to copy settings to clipboard', error);
+								new Notice('Impossibile copiare le impostazioni negli appunti.');
+								console.error('[minote-sync-it] failed to copy settings to clipboard', error);
 							}
 						);
 					});
 			})
 			.addButton((button) => {
 				button
-					.setButtonText('重置Settings')
+					.setButtonText('Ripristina impostazioni')
 					.setWarning()
 					.onClick(async () => {
 						button.setDisabled(true);
 						try {
 							if (!(await this.plugin.resetSettings())) {
 								button.setDisabled(false);
-								new Notice('正在同步小米笔记，请在同步完成后重置设置。');
+								new Notice('Sincronizzazione MiNote in corso: riprova al termine.');
 								return;
 							}
-							new Notice('Settings已恢复默认值！');
+							new Notice('Impostazioni ripristinate ai valori predefiniti.');
 						} catch {
-							new Notice('Settings已在内存中重置，但保存失败。');
+							new Notice('Impostazioni ripristinate in memoria, ma salvataggio fallito.');
 						}
 						if (advancedSettings.isConnected) {
 							this.display(true);

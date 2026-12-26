@@ -31,7 +31,7 @@ export default class MinoteLogoutModel {
 			}
 		});
 		this.modal.once('ready-to-show', () => {
-			this.modal.setTitle('注销小米云服务，点击头像选择【退出】');
+			this.modal.setTitle('Disconnetti da Xiaomi Cloud — clicca sull\'avatar e scegli "Esci"');
 			this.modal.show();
 		});
 

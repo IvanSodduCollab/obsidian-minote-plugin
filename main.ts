@@ -3,7 +3,7 @@
  * @author Emac
  * @date 2025-01-05
  */
-import { Menu, Notice, Platform, Plugin } from 'obsidian';
+import { Menu, Notice, Plugin } from 'obsidian';
 
 import { settingsStore } from './src/settings';
 import { MinoteSettingTab } from './src/settingTab';
@@ -22,7 +22,7 @@ export default class MinotePlugin extends Plugin {
 		const minoteApi = new MinoteApi();
 		this.noteSyncer = new NoteSyncer(fileManager, minoteApi);
 
-		const ribbonEl = this.addRibbonIcon('cloud-download', '同步小米笔记', (event) => {
+		const ribbonEl = this.addRibbonIcon('cloud-download', 'Sincronizza MiNote', (event) => {
 			if (event.button === 0) {
 				this.startSync();
 			}
@@ -30,19 +30,18 @@ export default class MinotePlugin extends Plugin {
 
 		ribbonEl.addEventListener('contextmenu', (event: MouseEvent) => {
 			event.preventDefault();
-			event.stopPropagation(); // 阻止事件传播
+			event.stopPropagation();
 
 			const preventDefaultMouseDown = (mouseDownEvent: MouseEvent) => {
 				mouseDownEvent.preventDefault();
 			};
 
-			// 额外阻止mousedown事件的默认行为
 			window.addEventListener('mousedown', preventDefaultMouseDown);
 
 			const menu = new Menu();
 			menu.addItem((item) =>
 				item
-					.setTitle('同步小米笔记')
+					.setTitle('Sincronizza MiNote')
 					.setIcon('refresh-ccw')
 					.onClick(() => {
 						this.startSync();
@@ -51,7 +50,7 @@ export default class MinotePlugin extends Plugin {
 
 			menu.addItem((item) =>
 				item
-					.setTitle('强制同步小米笔记')
+					.setTitle('Forza sincronizzazione completa MiNote')
 					.setIcon('refresh-ccw-dot')
 					.onClick(() => {
 						this.startSync(true);
@@ -66,7 +65,7 @@ export default class MinotePlugin extends Plugin {
 
 		this.addCommand({
 			id: 'sync',
-			name: '同步小米笔记',
+			name: 'Sincronizza MiNote',
 			callback: () => {
 				this.startSync();
 			}
@@ -74,7 +73,7 @@ export default class MinotePlugin extends Plugin {
 
 		this.addCommand({
 			id: 'force-sync',
-			name: '强制同步小米笔记',
+			name: 'Forza sincronizzazione completa MiNote',
 			callback: () => {
 				this.startSync(true);
 			}
@@ -93,17 +92,24 @@ export default class MinotePlugin extends Plugin {
 
 	async startSync(force = false) {
 		if (this.syncing) {
-			new Notice('正在同步小米笔记，请勿重复点击');
+			new Notice('Sincronizzazione MiNote già in corso, attendi il completamento.');
 			return;
 		}
 		this.syncing = true;
 		try {
-			new Notice('开始同步小米笔记...');
-			const syncedCount = await this.noteSyncer.sync(force);
-			new Notice(`已同步 ${syncedCount} 篇小米笔记`);
+			new Notice('Avvio sincronizzazione MiNote...');
+			const result = await this.noteSyncer.sync(force);
+			const parts: string[] = [`${result.syncedCount} note sincronizzate`];
+			if (result.deletedCount > 0) {
+				parts.push(`${result.deletedCount} eliminate`);
+			}
+			if (result.skippedEncryptedCount > 0) {
+				parts.push(`${result.skippedEncryptedCount} nel cestino/cifrate ignorate`);
+			}
+			new Notice(`MiNote Sync IT: ${parts.join(', ')}.`);
 		} catch (e) {
-			new Notice('同步小米笔记异常，请打开设置页面检查登录状态或者刷新Cookie');
-			console.error('[minote plugin] failed to sync MI notes', e);
+			new Notice("Errore durante la sincronizzazione MiNote: apri le impostazioni per verificare l'accesso o aggiornare il cookie.");
+			console.error('[minote-sync-it] failed to sync MI notes', e);
 		} finally {
 			this.syncing = false;
 		}

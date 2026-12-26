@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-minote-plugin",
-	"version": "0.1.9",
-	"description": "Obsidian Minote Plugin is a plugin to sync Minote(小米笔记) into your Obsidian Vault.",
+	"name": "obsidian-minote-plugin-it",
+	"version": "0.2.0",
+	"description": "Fork italiano di Obsidian Minote Plugin con filtro note cifrate nel cestino (ARESEx) e sincronizzazione delle eliminazioni.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",

@@ -77,7 +77,7 @@ function keepLinksInside(
 				.catch((error: NodeJS.ErrnoException) => {
 					if (error.code !== 'ERR_ABORTED') {
 						closeChild();
-						console.error('[minote plugin] failed to load popup page');
+						console.error('[minote-sync-it] failed to load popup page');
 						return;
 					}
 					// 页面可能用新的导航替换了初始加载，等活动导航结束再清理空窗口

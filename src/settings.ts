@@ -5,17 +5,20 @@
  */
 import { writable } from 'svelte/store';
 
-import MinotePlugin from 'main';
+import type MinotePlugin from 'main';
 import type { SyncInfo } from './models';
 
-interface MinotePluginSettings {
+export interface MinotePluginSettings {
 	noteLocation: string;
 	host: string;
 	cookie: string;
 	isCookieValid: boolean;
 	user: string;
 	lastTimeSynced: SyncInfo[];
-};
+	deleteRemovedNotes: boolean;
+	skipEncryptedTrash: boolean;
+	defaultFolderName: string;
+}
 
 const DEFAULT_SETTINGS: MinotePluginSettings = {
 	noteLocation: 'minote',
@@ -24,6 +27,9 @@ const DEFAULT_SETTINGS: MinotePluginSettings = {
 	isCookieValid: false,
 	user: '',
 	lastTimeSynced: [],
+	deleteRemovedNotes: true,
+	skipEncryptedTrash: true,
+	defaultFolderName: 'Senza categoria',
 };
 
 const createSettingsStore = () => {
@@ -47,7 +53,7 @@ const createSettingsStore = () => {
 			const plugin = _plugin;
 			pendingSave = pendingSave.catch(() => {}).then(() => plugin.saveData(data));
 			void pendingSave.catch((error) => {
-				console.error('[minote plugin] failed to save settings', error);
+				console.error('[minote-sync-it] failed to save settings', error);
 			});
 		}
 	});
@@ -109,6 +115,27 @@ const createSettingsStore = () => {
 		});
 	};
 
+	const setDeleteRemovedNotes = (value: boolean) => {
+		store.update((state) => {
+			state.deleteRemovedNotes = value;
+			return state;
+		});
+	};
+
+	const setSkipEncryptedTrash = (value: boolean) => {
+		store.update((state) => {
+			state.skipEncryptedTrash = value;
+			return state;
+		});
+	};
+
+	const setDefaultFolderName = (value: string) => {
+		store.update((state) => {
+			state.defaultFolderName = value;
+			return state;
+		});
+	};
+
 	return {
 		subscribe: store.subscribe,
 		initialize,
@@ -118,11 +145,14 @@ const createSettingsStore = () => {
 			setHost,
 			clearCookie,
 			setCookie,
-			setUser,			
+			setUser,
 			clearLastTimeSynced,
 			setLastTimeSynced,
+			setDeleteRemovedNotes,
+			setSkipEncryptedTrash,
+			setDefaultFolderName,
 		}
-	}
+	};
 };
 
 export const settingsStore = createSettingsStore()
