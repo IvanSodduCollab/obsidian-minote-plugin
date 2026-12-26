@@ -8,6 +8,7 @@ import type { App } from 'obsidian';
 import { get } from 'svelte/store';
 
 import type MinotePlugin from 'main';
+import { LANGUAGE_OPTIONS, t, type LocaleSetting } from './i18n';
 import { settingsStore } from './settings';
 import MinoteLoginModel from './components/minoteLoginModel';
 import MinoteLogoutModel from './components/minoteLogoutModel';
@@ -25,6 +26,8 @@ export class MinoteSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
+		this.languageSetting(advancedOpen);
+
 		const isCookieValid = get(settingsStore).isCookieValid;
 		if (Platform.isDesktopApp) {
 			if (isCookieValid) {
@@ -40,17 +43,33 @@ export class MinoteSettingTab extends PluginSettingTab {
 		this.advancedSettings(advancedOpen);
 	}
 
-	private showLogin(): void {
-		const desc = document.createRange().createContextualFragment(
-			'Clicca su "Accedi" ed effettua l\'accesso nella finestra popup (QR code o account Xiaomi).'
-		);
-
+	private languageSetting(advancedOpen: boolean): void {
 		new Setting(this.containerEl)
-			.setName('Accedi a Xiaomi Cloud')
-			.setDesc(desc)
+			.setName(t('settingLanguageName'))
+			.setDesc(t('settingLanguageDesc'))
+			.addDropdown((dropdown) => {
+				LANGUAGE_OPTIONS.forEach((opt) => {
+					const label = opt.code === 'auto' ? t('languageAuto') : opt.label;
+					dropdown.addOption(opt.code, label);
+				});
+
+				return dropdown
+					.setValue(get(settingsStore).language || 'auto')
+					.onChange((value) => {
+						settingsStore.actions.setLanguage(value as LocaleSetting);
+						this.plugin.refreshUiLocale();
+						this.display(advancedOpen);
+					});
+			});
+	}
+
+	private showLogin(): void {
+		new Setting(this.containerEl)
+			.setName(t('settingLoginName'))
+			.setDesc(t('settingLoginDesc'))
 			.addButton((button) => {
 				return button
-					.setButtonText('Accedi')
+					.setButtonText(t('btnLogin'))
 					.setCta()
 					.onClick(async () => {
 						button.setDisabled(true);
@@ -62,17 +81,18 @@ export class MinoteSettingTab extends PluginSettingTab {
 	}
 
 	private showLogout(): void {
-		const desc = document.createRange().createContextualFragment(
-			`1. Aggiorna cookie: clicca su "Aggiorna cookie" e accedi con il tuo account Xiaomi.<br>
-			 2. Disconnetti: clicca su "Disconnetti", apri l'avatar in alto a destra e scegli "Esci".`
-		);
+		const desc = createFragment((frag) => {
+			frag.appendText(t('settingLoggedInDesc1'));
+			frag.createEl('br');
+			frag.appendText(t('settingLoggedInDesc2'));
+		});
 
 		new Setting(this.containerEl)
-			.setName(`Xiaomi Cloud connesso — Utente: ${get(settingsStore).user}`)
+			.setName(t('settingLoggedInName', { user: get(settingsStore).user || t('defaultUserLabel') }))
 			.setDesc(desc)
 			.addButton((button) => {
 				return button
-					.setButtonText('Aggiorna cookie')
+					.setButtonText(t('btnRefreshCookie'))
 					.setCta()
 					.onClick(async () => {
 						button.setDisabled(true);
@@ -83,7 +103,7 @@ export class MinoteSettingTab extends PluginSettingTab {
 			})
 			.addButton((button) => {
 				return button
-					.setButtonText('Disconnetti')
+					.setButtonText(t('btnLogout'))
 					.setCta()
 					.onClick(async () => {
 						button.setDisabled(true);
@@ -96,8 +116,8 @@ export class MinoteSettingTab extends PluginSettingTab {
 
 	private cloudHost(): void {
 		new Setting(this.containerEl)
-			.setName('Dominio Xiaomi Cloud')
-			.setDesc('Server regionale del tuo account Xiaomi Cloud (rilevato automaticamente al login; per molti account europei è us.i.mi.com).')
+			.setName(t('settingHostName'))
+			.setDesc(t('settingHostDesc'))
 			.addDropdown((dropdown) => {
 				const hosts = ['i.mi.com', 'us.i.mi.com', 'eu.i.mi.com', 'in.i.mi.com'];
 				const currentHost = get(settingsStore).host;
@@ -118,8 +138,8 @@ export class MinoteSettingTab extends PluginSettingTab {
 
 	private notebookFolder(): void {
 		new Setting(this.containerEl)
-			.setName('Cartella di destinazione nel Vault')
-			.setDesc('Seleziona la cartella del Vault in cui salvare le note sincronizzate da Xiaomi Notes.')
+			.setName(t('settingFolderName'))
+			.setDesc(t('settingFolderDesc'))
 			.addDropdown((dropdown) => {
 				const folderPaths = this.app.vault
 					.getAllLoadedFiles()
@@ -147,8 +167,8 @@ export class MinoteSettingTab extends PluginSettingTab {
 
 	private syncOptions(): void {
 		new Setting(this.containerEl)
-			.setName('Elimina dal Vault le note rimosse da MiNote')
-			.setDesc("Se attivo, le note cancellate dall'app Xiaomi Notes vengono eliminate anche dalla cartella di destinazione durante la sincronizzazione.")
+			.setName(t('settingDeleteRemovedName'))
+			.setDesc(t('settingDeleteRemovedDesc'))
 			.addToggle((toggle) =>
 				toggle
 					.setValue(get(settingsStore).deleteRemovedNotes)
@@ -158,8 +178,8 @@ export class MinoteSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(this.containerEl)
-			.setName('Ignora note nel cestino o cifrate (ARESEx...)')
-			.setDesc('Salta e rimuove le note con contenuto cifrato ARESEx... (note eliminate o spostate nel cestino su Xiaomi Notes).')
+			.setName(t('settingSkipEncryptedName'))
+			.setDesc(t('settingSkipEncryptedDesc'))
 			.addToggle((toggle) =>
 				toggle
 					.setValue(get(settingsStore).skipEncryptedTrash)
@@ -169,11 +189,11 @@ export class MinoteSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(this.containerEl)
-			.setName('Cartella predefinita (note senza categoria)')
-			.setDesc('Nome della sottocartella usata per le note non assegnate (sostituisce il nome originale "未分类").')
+			.setName(t('settingDefaultFolderName'))
+			.setDesc(t('settingDefaultFolderDesc'))
 			.addText((text) =>
 				text
-					.setPlaceholder('Senza categoria')
+					.setPlaceholder(t('settingDefaultFolderPlaceholder'))
 					.setValue(get(settingsStore).defaultFolderName)
 					.onChange((value) => {
 						settingsStore.actions.setDefaultFolderName(value);
@@ -186,16 +206,16 @@ export class MinoteSettingTab extends PluginSettingTab {
 		const advancedSettings = this.containerEl.createEl('details');
 		advancedSettings.open = open;
 		advancedSettings.createEl('summary', {
-			text: 'Impostazioni avanzate'
+			text: t('advancedSettingsSummary')
 		});
 
 		let manualCookieValue = '';
 		new Setting(advancedSettings)
-			.setName('Inserimento manuale cookie (fallback 2FA)')
-			.setDesc("In caso di problemi con il popup 2FA, incolla l'header Cookie completo copiato dal browser (deve contenere serviceToken=).")
+			.setName(t('settingManualCookieName'))
+			.setDesc(t('settingManualCookieDesc'))
 			.addText((text) => {
 				text.inputEl.type = 'password';
-				text.setPlaceholder('Incolla header Cookie completo (con serviceToken=...)')
+				text.setPlaceholder(t('settingManualCookiePlaceholder'))
 					.onChange((value) => {
 						manualCookieValue = value;
 					});
@@ -203,28 +223,28 @@ export class MinoteSettingTab extends PluginSettingTab {
 			})
 			.addButton((button) =>
 				button
-					.setButtonText('Salva cookie')
+					.setButtonText(t('btnSaveCookie'))
 					.setCta()
 					.onClick(() => {
 						const cleaned = manualCookieValue.replace(/[\r\n]+/g, ' ').trim();
 						if (!cleaned || cleaned.indexOf('serviceToken=') === -1) {
-							new Notice('Cookie non valido: manca il parametro serviceToken=.');
+							new Notice(t('noticeInvalidCookie'));
 							return;
 						}
 						settingsStore.actions.setCookie(cleaned);
 						if (!get(settingsStore).user) {
-							settingsStore.actions.setUser('Utente Xiaomi');
+							settingsStore.actions.setUser(t('defaultUserLabel'));
 						}
-						new Notice('Cookie salvato. Ora puoi avviare la sincronizzazione.');
+						new Notice(t('noticeCookieSaved'));
 						this.display(true);
 					})
 			);
 
 		new Setting(advancedSettings)
-			.setName('Strumenti di debug')
+			.setName(t('settingDebugName'))
 			.addButton((button) => {
 				return button
-					.setButtonText('Copia impostazioni (debug)')
+					.setButtonText(t('btnCopySettings'))
 					.setCta()
 					.onClick(async () => {
 						const current = get(settingsStore);
@@ -234,10 +254,10 @@ export class MinoteSettingTab extends PluginSettingTab {
 						};
 						navigator.clipboard.writeText(JSON.stringify(redacted, null, 2)).then(
 							function () {
-								new Notice('Impostazioni copiate negli appunti (cookie oscurato per sicurezza).');
+								new Notice(t('noticeCopySettingsOk'));
 							},
 							function (error) {
-								new Notice('Impossibile copiare le impostazioni negli appunti.');
+								new Notice(t('noticeCopySettingsFail'));
 								console.error('[minote-sync-it] failed to copy settings to clipboard', error);
 							}
 						);
@@ -245,19 +265,19 @@ export class MinoteSettingTab extends PluginSettingTab {
 			})
 			.addButton((button) => {
 				button
-					.setButtonText('Ripristina impostazioni')
+					.setButtonText(t('btnResetSettings'))
 					.setWarning()
 					.onClick(async () => {
 						button.setDisabled(true);
 						try {
 							if (!(await this.plugin.resetSettings())) {
 								button.setDisabled(false);
-								new Notice('Sincronizzazione MiNote in corso: riprova al termine.');
+								new Notice(t('noticeResetWhileSyncing'));
 								return;
 							}
-							new Notice('Impostazioni ripristinate ai valori predefiniti.');
+							new Notice(t('noticeResetOk'));
 						} catch {
-							new Notice('Impostazioni ripristinate in memoria, ma salvataggio fallito.');
+							new Notice(t('noticeResetSaveFail'));
 						}
 						if (advancedSettings.isConnected) {
 							this.display(true);

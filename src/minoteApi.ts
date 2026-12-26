@@ -6,6 +6,7 @@
 import { requestUrl, type RequestUrlParam } from 'obsidian';
 import { get } from 'svelte/store';
 
+import { t } from './i18n';
 import { settingsStore } from './settings';
 
 export default class MinoteApi {
@@ -26,12 +27,12 @@ export default class MinoteApi {
 	private parseJsonResponse(resp: { status: number; text: string; json: any }, endpoint: string) {
 		const host = get(settingsStore).host;
 		if (resp.status >= 400) {
-			throw new Error(`HTTP ${resp.status} su ${host} (${endpoint})`);
+			throw new Error(t('errHttpStatus', { status: resp.status, host, endpoint }));
 		}
 		try {
 			return resp.json;
 		} catch {
-			throw new Error(`Risposta non JSON da ${host} (cookie scaduto o dominio errato)`);
+			throw new Error(t('errNonJsonResponse', { host }));
 		}
 	}
 
@@ -66,7 +67,7 @@ export default class MinoteApi {
 		};
 		const resp = await requestUrl(req);
 		if (resp.status >= 400) {
-			throw new Error(`HTTP ${resp.status} su ${get(settingsStore).host} (download immagine ${fileId})`);
+			throw new Error(t('errImageDownload', { status: resp.status, host: get(settingsStore).host, fileId }));
 		}
 		return resp.arrayBuffer;
 	}

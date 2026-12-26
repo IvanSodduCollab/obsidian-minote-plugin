@@ -7,6 +7,7 @@ const { remote } = require('electron');
 import type { BrowserWindow, WebContents } from 'electron';
 import { get } from 'svelte/store';
 
+import { t } from '../i18n';
 import { settingsStore } from '../settings';
 import type { MinoteSettingTab } from '../settingTab';
 import { installPopupHandler } from './windowPopupHandler';
@@ -46,7 +47,7 @@ export default class MinoteLoginModel {
 		});
 
 		this.modal.once('ready-to-show', () => {
-			this.modal.setTitle('Accedi a Xiaomi Cloud');
+			this.modal.setTitle(t('modalLoginTitle'));
 			this.modal.show();
 		});
 
@@ -109,7 +110,7 @@ export default class MinoteLoginModel {
 						await new Promise(resolve => setTimeout(resolve, 500));
 					}
 					if (!get(settingsStore).user) {
-						settingsStore.actions.setUser('Utente Xiaomi');
+						settingsStore.actions.setUser(t('defaultUserLabel'));
 					}
 					if (this.modal.isDestroyed()) {
 						return;

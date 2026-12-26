@@ -6,6 +6,7 @@
 import { addIcon, Menu, Notice, Plugin } from 'obsidian';
 import { get } from 'svelte/store';
 
+import { t } from './src/i18n';
 import { settingsStore } from './src/settings';
 import { MinoteSettingTab } from './src/settingTab';
 import FileManager from './src/fileManager';
@@ -18,6 +19,7 @@ const MINOTE_APP_ICON_SVG = `<defs><linearGradient id="minote-hdr-grad" x1="0%" 
 export default class MinotePlugin extends Plugin {
 	private noteSyncer: NoteSyncer;
 	private syncing = false;
+	private ribbonEl: HTMLElement | null = null;
 
 	async onload() {
 		await settingsStore.initialize(this);
@@ -28,13 +30,13 @@ export default class MinotePlugin extends Plugin {
 
 		addIcon(MINOTE_APP_ICON_ID, MINOTE_APP_ICON_SVG);
 
-		const ribbonEl = this.addRibbonIcon(MINOTE_APP_ICON_ID, 'Sincronizza MiNote', (event) => {
+		this.ribbonEl = this.addRibbonIcon(MINOTE_APP_ICON_ID, t('ribbonTooltip'), (event) => {
 			if (event.button === 0) {
 				this.startSync();
 			}
 		});
 
-		ribbonEl.addEventListener('contextmenu', (event: MouseEvent) => {
+		this.ribbonEl.addEventListener('contextmenu', (event: MouseEvent) => {
 			event.preventDefault();
 			event.stopPropagation();
 
@@ -47,7 +49,7 @@ export default class MinotePlugin extends Plugin {
 			const menu = new Menu();
 			menu.addItem((item) =>
 				item
-					.setTitle('Sincronizza MiNote')
+					.setTitle(t('cmdSync'))
 					.setIcon('refresh-ccw')
 					.onClick(() => {
 						this.startSync();
@@ -56,7 +58,7 @@ export default class MinotePlugin extends Plugin {
 
 			menu.addItem((item) =>
 				item
-					.setTitle('Forza sincronizzazione completa MiNote')
+					.setTitle(t('cmdForceSync'))
 					.setIcon('refresh-ccw-dot')
 					.onClick(() => {
 						this.startSync(true);
@@ -71,7 +73,7 @@ export default class MinotePlugin extends Plugin {
 
 		this.addCommand({
 			id: 'sync',
-			name: 'Sincronizza MiNote',
+			name: t('cmdSync'),
 			callback: () => {
 				this.startSync();
 			}
@@ -79,7 +81,7 @@ export default class MinotePlugin extends Plugin {
 
 		this.addCommand({
 			id: 'force-sync',
-			name: 'Forza sincronizzazione completa MiNote',
+			name: t('cmdForceSync'),
 			callback: () => {
 				this.startSync(true);
 			}
@@ -88,39 +90,46 @@ export default class MinotePlugin extends Plugin {
 		this.addSettingTab(new MinoteSettingTab(this.app, this));
 	}
 
+	refreshUiLocale() {
+		if (this.ribbonEl) {
+			this.ribbonEl.setAttribute('aria-label', t('ribbonTooltip'));
+		}
+	}
+
 	async resetSettings(): Promise<boolean> {
 		if (this.syncing) {
 			return false;
 		}
 		await settingsStore.actions.reset();
+		this.refreshUiLocale();
 		return true;
 	}
 
 	async startSync(force = false) {
 		if (this.syncing) {
-			new Notice('Sincronizzazione MiNote già in corso, attendi il completamento.');
+			new Notice(t('noticeAlreadySyncing'));
 			return;
 		}
 		const { cookie, host } = get(settingsStore);
 		if (!cookie || !cookie.trim()) {
-			new Notice(`Minote Sync IT: nessun cookie salvato (dominio attuale: ${host}). Apri le impostazioni, seleziona il dominio corretto (es. us.i.mi.com) e clicca "Accedi".`, 8000);
+			new Notice(t('noticeNoCookie', { host }), 8000);
 			return;
 		}
 		this.syncing = true;
 		try {
-			new Notice('Avvio sincronizzazione MiNote...');
+			new Notice(t('noticeSyncStart'));
 			const result = await this.noteSyncer.sync(force);
-			const parts: string[] = [`${result.syncedCount} note sincronizzate`];
+			const parts: string[] = [t('noticeSyncSummarySynced', { count: result.syncedCount })];
 			if (result.deletedCount > 0) {
-				parts.push(`${result.deletedCount} eliminate`);
+				parts.push(t('noticeSyncSummaryDeleted', { count: result.deletedCount }));
 			}
 			if (result.skippedEncryptedCount > 0) {
-				parts.push(`${result.skippedEncryptedCount} nel cestino/cifrate ignorate`);
+				parts.push(t('noticeSyncSummarySkipped', { count: result.skippedEncryptedCount }));
 			}
-			new Notice(`MiNote Sync IT: ${parts.join(', ')}.`);
+			new Notice(t('noticeSyncSummary', { parts: parts.join(', ') }));
 		} catch (e) {
 			const detail = e instanceof Error ? e.message : String(e);
-			new Notice(`Errore sincronizzazione MiNote (${host}): ${detail}. Verifica dominio/cookie nelle impostazioni.`, 8000);
+			new Notice(t('noticeSyncError', { host, detail }), 8000);
 			console.error('[minote-sync-it] failed to sync MI notes', e);
 		} finally {
 			this.syncing = false;

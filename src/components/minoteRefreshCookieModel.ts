@@ -7,6 +7,7 @@ const { remote } = require('electron');
 import type { BrowserWindow } from 'electron';
 import { get } from 'svelte/store';
 
+import { t } from '../i18n';
 import { settingsStore } from '../settings';
 import type { MinoteSettingTab } from '../settingTab';
 import { installPopupHandler } from './windowPopupHandler';
@@ -46,7 +47,7 @@ export default class MinoteRefreshCookieModel {
 		});
 
 		this.modal.once('ready-to-show', () => {
-			this.modal.setTitle('Aggiorna cookie Xiaomi Cloud — accedi con il tuo account Xiaomi');
+			this.modal.setTitle(t('modalRefreshTitle'));
 			this.modal.show();
 		});
 

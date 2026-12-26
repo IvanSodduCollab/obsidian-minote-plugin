@@ -5,6 +5,7 @@
  */
 import { get } from 'svelte/store';
 
+import { t } from './i18n';
 import { settingsStore } from './settings';
 import FileManager from './fileManager';
 import MinoteApi from './minoteApi';
@@ -86,7 +87,7 @@ export default class NoteSyncer {
 		let page = await this.minoteApi.fetchPage();
 		while (true) {
 			if (!page || !page.data || !Array.isArray(page.data.entries)) {
-				throw new Error('Risposta non valida da Xiaomi Cloud: verifica accesso o aggiorna il cookie.');
+				throw new Error(t('errInvalidCloudResponse'));
 			}
 
 			for (const entry of page.data.entries) {

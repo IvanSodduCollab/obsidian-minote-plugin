@@ -7,6 +7,7 @@ const { remote } = require('electron');
 import type { BrowserWindow } from 'electron';
 import { get } from 'svelte/store';
 
+import { t } from '../i18n';
 import { settingsStore } from '../settings';
 import type { MinoteSettingTab } from '../settingTab';
 import { installPopupHandler } from './windowPopupHandler';
@@ -31,7 +32,7 @@ export default class MinoteLogoutModel {
 			}
 		});
 		this.modal.once('ready-to-show', () => {
-			this.modal.setTitle('Disconnetti da Xiaomi Cloud — clicca sull\'avatar e scegli "Esci"');
+			this.modal.setTitle(t('modalLogoutTitle'));
 			this.modal.show();
 		});
 

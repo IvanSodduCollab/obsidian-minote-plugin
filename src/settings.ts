@@ -7,8 +7,10 @@ import { writable } from 'svelte/store';
 
 import type MinotePlugin from 'main';
 import type { SyncInfo } from './models';
+import type { LocaleSetting } from './i18n';
 
 export interface MinotePluginSettings {
+	language: LocaleSetting;
 	noteLocation: string;
 	host: string;
 	cookie: string;
@@ -21,6 +23,7 @@ export interface MinotePluginSettings {
 }
 
 const DEFAULT_SETTINGS: MinotePluginSettings = {
+	language: 'auto',
 	noteLocation: 'minote',
 	host: "i.mi.com",
 	cookie: '',
@@ -129,6 +132,13 @@ const createSettingsStore = () => {
 		});
 	};
 
+	const setLanguage = (value: LocaleSetting) => {
+		store.update((state) => {
+			state.language = value;
+			return state;
+		});
+	};
+
 	const setDefaultFolderName = (value: string) => {
 		store.update((state) => {
 			state.defaultFolderName = value;
@@ -141,6 +151,7 @@ const createSettingsStore = () => {
 		initialize,
 		actions: {
 			reset,
+			setLanguage,
 			setNoteLocationFolder,
 			setHost,
 			clearCookie,
