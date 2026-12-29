@@ -12,7 +12,6 @@ import { LANGUAGE_OPTIONS, t, type LocaleSetting } from './i18n';
 import { settingsStore } from './settings';
 import MinoteLoginModel from './components/minoteLoginModel';
 import MinoteLogoutModel from './components/minoteLogoutModel';
-import MinoteRefreshCookieModel from './components/minoteRefreshCookieModel';
 
 export class MinoteSettingTab extends PluginSettingTab {
 	plugin: MinotePlugin;
@@ -96,9 +95,10 @@ export class MinoteSettingTab extends PluginSettingTab {
 					.setCta()
 					.onClick(async () => {
 						button.setDisabled(true);
-						const refreshCookieModel = new MinoteRefreshCookieModel(this);
-						await refreshCookieModel.doRefreshCookie();
-						this.display();
+						await this.plugin.refreshCookie();
+						if (this.containerEl.isConnected) {
+							this.display();
+						}
 					});
 			})
 			.addButton((button) => {

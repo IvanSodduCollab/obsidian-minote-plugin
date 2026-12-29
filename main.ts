@@ -3,12 +3,13 @@
  * @author Emac
  * @date 2025-01-05
  */
-import { addIcon, Menu, Notice, Plugin } from 'obsidian';
+import { addIcon, Menu, Notice, Platform, Plugin } from 'obsidian';
 import { get } from 'svelte/store';
 
 import { t } from './src/i18n';
 import { settingsStore } from './src/settings';
 import { MinoteSettingTab } from './src/settingTab';
+import MinoteRefreshCookieModel from './src/components/minoteRefreshCookieModel';
 import FileManager from './src/fileManager';
 import MinoteApi from './src/minoteApi';
 import NoteSyncer from './src/noteSyncer';
@@ -20,6 +21,8 @@ export default class MinotePlugin extends Plugin {
 	private noteSyncer: NoteSyncer;
 	private syncing = false;
 	private ribbonEl: HTMLElement | null = null;
+	private settingTab: MinoteSettingTab | null = null;
+	private refreshCookieModel: MinoteRefreshCookieModel | null = null;
 
 	async onload() {
 		await settingsStore.initialize(this);
@@ -65,6 +68,18 @@ export default class MinotePlugin extends Plugin {
 					})
 			);
 
+			if (Platform.isDesktopApp) {
+				menu.addSeparator();
+				menu.addItem((item) =>
+					item
+						.setTitle(t('btnRefreshCookie'))
+						.setIcon('cookie')
+						.onClick(() => {
+							void this.refreshCookie();
+						})
+				);
+			}
+
 			menu.showAtMouseEvent(event);
 			menu.onHide(() => {
 				window.removeEventListener('mousedown', preventDefaultMouseDown);
@@ -87,7 +102,18 @@ export default class MinotePlugin extends Plugin {
 			}
 		});
 
-		this.addSettingTab(new MinoteSettingTab(this.app, this));
+		if (Platform.isDesktopApp) {
+			this.addCommand({
+				id: 'refresh-cookie',
+				name: t('btnRefreshCookie'),
+				callback: () => {
+					void this.refreshCookie();
+				}
+			});
+		}
+
+		this.settingTab = new MinoteSettingTab(this.app, this);
+		this.addSettingTab(this.settingTab);
 	}
 
 	refreshUiLocale() {
@@ -103,6 +129,40 @@ export default class MinotePlugin extends Plugin {
 		await settingsStore.actions.reset();
 		this.refreshUiLocale();
 		return true;
+	}
+
+	async refreshCookie(): Promise<void> {
+		if (!Platform.isDesktopApp) {
+			return;
+		}
+		if (this.syncing) {
+			new Notice(t('noticeAlreadySyncing'));
+			return;
+		}
+		if (this.refreshCookieModel?.isOpen()) {
+			this.refreshCookieModel.focus();
+			return;
+		}
+		const model = new MinoteRefreshCookieModel(this.settingTab ?? undefined, {
+			onSuccess: () => {
+				new Notice(t('noticeCookieSaved'));
+			},
+			onClosed: () => {
+				if (this.refreshCookieModel === model) {
+					this.refreshCookieModel = null;
+				}
+			}
+		});
+		this.refreshCookieModel = model;
+		try {
+			await model.doRefreshCookie();
+		} catch (e) {
+			if (this.refreshCookieModel === model) {
+				this.refreshCookieModel = null;
+			}
+			model.onClose();
+			console.error('[minote-sync-it] failed to open cookie refresh window', e);
+		}
 	}
 
 	async startSync(force = false) {
@@ -137,5 +197,7 @@ export default class MinotePlugin extends Plugin {
 	}
 
 	onunload() {
+		this.refreshCookieModel?.onClose();
+		this.refreshCookieModel = null;
 	}
 }

@@ -1,7 +1,7 @@
 {
 	"id": "minote-sync-it",
 	"name": "Minote Sync IT",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"minAppVersion": "0.15.0",
 	"description": "Sync Xiaomi Notes (MiNote) into Obsidian with 19-language UI, regional host auto-detection, ARESEx encrypted trash filter, and delete sync.",
 	"author": "Emac Shen (fork IT by Ivan Soddu)",

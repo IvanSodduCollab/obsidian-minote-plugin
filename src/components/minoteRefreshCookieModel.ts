@@ -25,6 +25,11 @@ function isProfileUrl(url: string): boolean {
 	}
 }
 
+export interface RefreshCookieCallbacks {
+	onSuccess?: () => void;
+	onClosed?: () => void;
+}
+
 export default class MinoteRefreshCookieModel {
 	private readonly modal: BrowserWindow;
 	private readonly cloudOrigin = `https://${get(settingsStore).host}`;
@@ -32,7 +37,7 @@ export default class MinoteRefreshCookieModel {
 	private capturedHost = '';
 	private completed = false;
 
-	constructor(settingTab: MinoteSettingTab) {
+	constructor(settingTab?: MinoteSettingTab, callbacks?: RefreshCookieCallbacks) {
 		const { BrowserWindow: RemoteBrowserWindow } = remote;
 		this.modal = new RemoteBrowserWindow({
 			parent: remote.getCurrentWindow(),
@@ -105,8 +110,14 @@ export default class MinoteRefreshCookieModel {
 					this.completed = true;
 					settingsStore.actions.setHost(this.capturedHost || detectedHost);
 					settingsStore.actions.setCookie(finalCookie);
+					if (!get(settingsStore).user) {
+						settingsStore.actions.setUser(t('defaultUserLabel'));
+					}
+					callbacks?.onSuccess?.();
 					if (!this.modal.isDestroyed()) {
-						settingTab.display();
+						if (settingTab?.containerEl?.isConnected) {
+							settingTab.display();
+						}
 						this.modal.close();
 					}
 				}
@@ -120,6 +131,7 @@ export default class MinoteRefreshCookieModel {
 			} catch {
 				// Sessione già chiusa
 			}
+			callbacks?.onClosed?.();
 		});
 	}
 
@@ -127,7 +139,23 @@ export default class MinoteRefreshCookieModel {
 		await this.modal.loadURL(`${this.cloudOrigin}/note/h5`);
 	}
 
+	isOpen(): boolean {
+		return !this.modal.isDestroyed();
+	}
+
+	focus(): void {
+		if (!this.modal.isDestroyed()) {
+			if (this.modal.isMinimized()) {
+				this.modal.restore();
+			}
+			this.modal.show();
+			this.modal.focus();
+		}
+	}
+
 	onClose() {
-		this.modal.close();
+		if (!this.modal.isDestroyed()) {
+			this.modal.close();
+		}
 	}
 }
